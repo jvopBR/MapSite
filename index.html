@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa do Servidor - JourneyMap</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 1000px; margin: 20px auto; padding: 20px; }
+        .box { border: 1px solid #ccc; padding: 15px; margin-bottom: 20px; border-radius: 8px; background: #fafafa; }
+        .flex-box { display: flex; align-items: center; justify-content: space-between; }
+        .btn-principal { padding: 12px 24px; font-size: 16px; cursor: pointer; background: #28a745; color: white; border: none; border-radius: 5px; font-weight: bold; }
+        .btn-principal:hover { background: #218838; }
+        #status { font-weight: bold; color: #333; margin-top: 10px; }
+        
+        /* Estilos da Barra de Progresso */
+        progress { width: 100%; height: 20px; display: none; margin-top: 15px; }
+        progress::-webkit-progress-bar { background-color: #eee; border-radius: 10px; }
+        progress::-webkit-progress-value { background-color: #28a745; border-radius: 10px; }
+
+        #visualizador-container { width: 100%; height: 600px; overflow: hidden; border: 2px solid #333; border-radius: 8px; background-color: #1a1a1a; position: relative; cursor: grab; }
+        #visualizador-container:active { cursor: grabbing; }
+        #mapa-completo { position: absolute; transform-origin: 0 0; width: 100%; height: 100%; }
+        .tile-img { position: absolute; width: 512px; height: 512px; image-rendering: pixelated; pointer-events: none; }
+        
+        #controles-zoom { position: absolute; top: 15px; right: 15px; display: flex; flex-direction: column; gap: 8px; z-index: 10; }
+        .btn-zoom { width: 40px; height: 40px; font-size: 24px; font-weight: bold; background: rgba(255, 255, 255, 0.9); border: 1px solid #ccc; border-radius: 5px; cursor: pointer; }
+        
+        /* Estilo do Waypoint no Mapa */
+        .waypoint {
+            position: absolute;
+            width: 14px; height: 14px;
+            background-color: #ff0000;
+            border: 2px solid white;
+            border-radius: 50%;
+            /* O transform real será aplicado pelo JS agora */
+            transform-origin: center center;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            pointer-events: auto;
+        }
+        .waypoint-label {
+            position: absolute;
+            top: 15px; left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: white; font-size: 12px;
+            padding: 2px 6px; border-radius: 4px;
+            white-space: nowrap; pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Mapa Central do Servidor</h2>
+
+    <div class="box">
+        <div class="flex-box">
+            <div>
+                <label><b>Contribuir com o mapa (Selecione sua pasta DIM0/day):</b></label><br><br>
+                <input type="file" id="pasta-upload" webkitdirectory directory multiple>
+            </div>
+            <button class="btn-principal" onclick="enviarMapa()">Enviar Atualização</button>
+        </div>
+        <progress id="barra-progresso" value="0" max="100"></progress>
+        <div id="status"></div>
+    </div>
+
+    <p style="font-size: 14px; color: #555;">💡 <b>Dicas:</b> Dê um duplo clique para criar um Waypoint. Clique com o botão direito para apagar.</p>
+
+    <div id="visualizador-container">
+        <div id="controles-zoom">
+            <button class="btn-zoom" onclick="zoomBotao(1.2)">+</button>
+            <button class="btn-zoom" onclick="zoomBotao(0.8)">-</button>
+        </div>
+        <div id="mapa-completo"></div>
+    </div>
+
+    <script>
+        let scale = 0.5, translateX = 50, translateY = 50;
+        let mapMinX = 0, mapMinY = 0; 
+        
+        const visualizadorContainer = document.getElementById('visualizador-container');
+        const mapaCompletoDiv = document.getElementById('mapa-completo');
+        const statusDiv = document.getElementById('status');
+        const barraProgresso = document.getElementById('barra-progresso');
+
+        window.onload = carregarMapaDoServidor;
+
+        function atualizarCamera() { 
+            // Zoom e movimento do mapa base
+            mapaCompletoDiv.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`; 
+            
+            // Corrige o tamanho dos waypoints calculando a escala inversa
+            const escalaInversa = 1 / scale;
+            document.querySelectorAll('.waypoint').forEach(wp => {
+                wp.style.transform = `translate(-50%, -50%) scale(${escalaInversa})`;
+            });
+        }
+
+        function zoomBotao(fator) { const rect = visualizadorContainer.getBoundingClientRect(); aplicarZoom(fator, rect.width / 2, rect.height / 2); }
+        
+        function aplicarZoom(fator, centroX, centroY) {
+            const mapX = (centroX - translateX) / scale;
+            const mapY = (centroY - translateY) / scale;
+            let novaEscala = Math.max(0.05, Math.min(scale * fator, 5));
+            translateX = centroX - (mapX * novaEscala);
+            translateY = centroY - (mapY * novaEscala);
+            scale = novaEscala;
+            atualizarCamera();
+        }
+
+        async function carregarMapaDoServidor() {
+            try {
+                const response = await fetch('/tiles_list');
+                const tiles = await response.json();
+                
+                mapaCompletoDiv.innerHTML = '';
+                if (tiles.length === 0) { statusDiv.innerText = "Nenhum mapa enviado ainda."; return; }
+
+                mapMinX = Infinity; mapMinY = Infinity;
+                tiles.forEach(nome => {
+                    const coord = nome.match(/(-?\d+),(-?\d+)\.png/);
+                    if(coord) {
+                        mapMinX = Math.min(mapMinX, parseInt(coord[1]));
+                        mapMinY = Math.min(mapMinY, parseInt(coord[2]));
+                    }
+                });
+
+                tiles.forEach(nomeArquivo => {
+                    const coord = nomeArquivo.match(/(-?\d+),(-?\d+)\.png/);
+                    if (!coord) return;
+                    
+                    const x = parseInt(coord[1]), y = parseInt(coord[2]);
+                    const img = document.createElement('img');
+                    img.src = `/static/tiles/${nomeArquivo}?t=${new Date().getTime()}`; 
+                    img.className = 'tile-img';
+                    img.style.left = ((x - mapMinX) * 512) + 'px';
+                    img.style.top = ((y - mapMinY) * 512) + 'px';
+                    mapaCompletoDiv.appendChild(img);
+                });
+
+                carregarWaypoints();
+            } catch (error) { console.error("Erro ao carregar mapa:", error); }
+        }
+
+        // --- SISTEMA DE WAYPOINTS ---
+        async function carregarWaypoints() {
+            const response = await fetch('/waypoints');
+            const waypoints = await response.json();
+            
+            document.querySelectorAll('.waypoint').forEach(el => el.remove());
+
+            waypoints.forEach(wp => {
+                const div = document.createElement('div');
+                div.className = 'waypoint';
+                div.style.left = (wp.blockX - (mapMinX * 512)) + 'px';
+                div.style.top = (wp.blockZ - (mapMinY * 512)) + 'px';
+                
+                const label = document.createElement('div');
+                label.className = 'waypoint-label';
+                label.innerText = wp.nome;
+                
+                div.appendChild(label);
+                
+                // Evento para apagar o waypoint com o botão direito
+                div.oncontextmenu = async (e) => {
+                    e.preventDefault(); // Impede de abrir o menu do navegador
+                    if (confirm(`Deseja apagar o waypoint "${wp.nome}"?`)) {
+                        await fetch('/waypoints', {
+                            method: 'DELETE',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ nome: wp.nome })
+                        });
+                        carregarWaypoints(); // Recarrega os pinos após apagar
+                    }
+                };
+
+                mapaCompletoDiv.appendChild(div);
+            });
+            
+            atualizarCamera(); // Garante o tamanho certo dos pinos assim que são carregados
+        }
+
+        visualizadorContainer.ondblclick = async (e) => {
+            if (mapMinX === Infinity) return; 
+
+            const rect = mapaCompletoDiv.getBoundingClientRect();
+            const clickX = (e.clientX - rect.left) / scale;
+            const clickY = (e.clientY - rect.top) / scale;
+
+            const blockX = Math.round(clickX + (mapMinX * 512));
+            const blockZ = Math.round(clickY + (mapMinY * 512));
+
+            const nome = prompt(`Criar Waypoint em X: ${blockX}, Z: ${blockZ}\nQual o nome do marcador?`);
+            if (!nome) return;
+
+            const novoWP = { nome: nome, blockX: blockX, blockZ: blockZ };
+
+            await fetch('/waypoints', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(novoWP)
+            });
+
+            carregarWaypoints();
+        };
+
+        // --- ENVIO COM BARRA DE PROGRESSO ---
+        function enviarMapa() {
+            const files = document.getElementById('pasta-upload').files;
+            if (files.length === 0) return alert("Selecione a pasta do mapa primeiro!");
+
+            const formData = new FormData();
+            let count = 0;
+            for (let f of files) {
+                if (f.name.endsWith('.png') && f.webkitRelativePath.includes('/day/')) {
+                    formData.append('map_files', f, f.name);
+                    count++;
+                }
+            }
+            if(count === 0) return alert("Nenhuma imagem 'day' encontrada.");
+
+            barraProgresso.style.display = 'block';
+            barraProgresso.value = 0;
+            statusDiv.innerText = "Iniciando envio...";
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/upload', true);
+
+            xhr.upload.onprogress = function(e) {
+                if (e.lengthComputable) {
+                    const percentComplete = (e.loaded / e.total) * 100;
+                    barraProgresso.value = percentComplete;
+                    statusDiv.innerText = `Enviando arquivos... ${Math.round(percentComplete)}%`;
+                }
+            };
+
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    statusDiv.innerText = "Sucesso! Mesclando e atualizando visualizador...";
+                    barraProgresso.style.display = 'none';
+                    carregarMapaDoServidor();
+                    setTimeout(() => statusDiv.innerText = "", 4000);
+                } else {
+                    statusDiv.innerText = "Erro ao enviar.";
+                    barraProgresso.style.display = 'none';
+                }
+            };
+
+            xhr.send(formData);
+        }
+
+        // Controles de câmera
+        let isDown = false, startX, startY;
+        visualizadorContainer.onmousedown = (e) => { isDown = true; startX = e.clientX - translateX; startY = e.clientY - translateY; };
+        window.onmouseup = () => isDown = false;
+        visualizadorContainer.onmousemove = (e) => { if (!isDown) return; e.preventDefault(); translateX = e.clientX - startX; translateY = e.clientY - startY; atualizarCamera(); };
+        visualizadorContainer.onwheel = (e) => { e.preventDefault(); const rect = visualizadorContainer.getBoundingClientRect(); aplicarZoom(e.deltaY < 0 ? 1.1 : 0.9, e.clientX - rect.left, e.clientY - rect.top); };
+    </script>
+</body>
+</html>

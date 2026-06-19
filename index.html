@@ -3,259 +3,767 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mapa do Servidor - JourneyMap</title>
-    <style>
-        body { font-family: Arial, sans-serif; max-width: 1000px; margin: 20px auto; padding: 20px; }
-        .box { border: 1px solid #ccc; padding: 15px; margin-bottom: 20px; border-radius: 8px; background: #fafafa; }
-        .flex-box { display: flex; align-items: center; justify-content: space-between; }
-        .btn-principal { padding: 12px 24px; font-size: 16px; cursor: pointer; background: #28a745; color: white; border: none; border-radius: 5px; font-weight: bold; }
-        .btn-principal:hover { background: #218838; }
-        #status { font-weight: bold; color: #333; margin-top: 10px; }
-        
-        /* Estilos da Barra de Progresso */
-        progress { width: 100%; height: 20px; display: none; margin-top: 15px; }
-        progress::-webkit-progress-bar { background-color: #eee; border-radius: 10px; }
-        progress::-webkit-progress-value { background-color: #28a745; border-radius: 10px; }
+    <title>Atlas do Servidor</title>
 
-        #visualizador-container { width: 100%; height: 600px; overflow: hidden; border: 2px solid #333; border-radius: 8px; background-color: #1a1a1a; position: relative; cursor: grab; }
-        #visualizador-container:active { cursor: grabbing; }
-        #mapa-completo { position: absolute; transform-origin: 0 0; width: 100%; height: 100%; }
-        .tile-img { position: absolute; width: 512px; height: 512px; image-rendering: pixelated; pointer-events: none; }
-        
-        #controles-zoom { position: absolute; top: 15px; right: 15px; display: flex; flex-direction: column; gap: 8px; z-index: 10; }
-        .btn-zoom { width: 40px; height: 40px; font-size: 24px; font-weight: bold; background: rgba(255, 255, 255, 0.9); border: 1px solid #ccc; border-radius: 5px; cursor: pointer; }
-        
-        /* Estilo do Waypoint no Mapa */
-        .waypoint {
-            position: absolute;
-            width: 14px; height: 14px;
-            background-color: #ff0000;
-            border: 2px solid white;
-            border-radius: 50%;
-            /* O transform real será aplicado pelo JS agora */
-            transform-origin: center center;
-            cursor: pointer;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
-            pointer-events: auto;
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <style>
+        :root {
+            --bg: #0e1117;
+            --bg-soft: #161b22;
+            --panel: rgba(22, 27, 34, 0.82);
+            --panel-solid: #161b22;
+            --border: rgba(255, 255, 255, 0.08);
+            --text: #e6edf3;
+            --muted: #8b949e;
+            --accent: #34d399;
+            --accent-2: #fbbf24;
+            --shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+            --radius: 14px;
         }
-        .waypoint-label {
-            position: absolute;
-            top: 15px; left: 50%;
-            transform: translateX(-50%);
-            background: rgba(0,0,0,0.7);
-            color: white; font-size: 12px;
-            padding: 2px 6px; border-radius: 4px;
-            white-space: nowrap; pointer-events: none;
+
+        * { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; }
+        body {
+            font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        /* ---------------- Mapa ---------------- */
+        #mapa {
+            position: absolute; inset: 0;
+            background:
+                radial-gradient(1200px 800px at 70% -10%, rgba(52, 211, 153, 0.06), transparent),
+                #0a0d12;
+        }
+        .leaflet-container { background: #0a0d12; outline: none; }
+        .leaflet-tile { image-rendering: pixelated; }
+        .leaflet-bar a, .leaflet-bar a:hover {
+            background: var(--panel-solid); color: var(--text);
+            border-bottom-color: var(--border); width: 34px; height: 34px;
+            line-height: 34px; font-size: 18px;
+        }
+        .leaflet-bar { border: 1px solid var(--border); box-shadow: var(--shadow); }
+        .leaflet-control-attribution { display: none; }
+
+        /* ---------------- Marcadores ---------------- */
+        .wp-divicon { background: none; border: none; }
+        .wp-pin {
+            width: 30px; height: 30px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 15px; line-height: 1;
+            background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.35), transparent 60%), var(--c, #888);
+            border: 2px solid rgba(255, 255, 255, 0.92);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55), 0 0 0 4px color-mix(in srgb, var(--c, #888) 28%, transparent);
+            transition: transform .12s ease;
+        }
+        .wp-pin:hover { transform: scale(1.18); }
+        .leaflet-tooltip.wp-tip {
+            background: rgba(13, 17, 23, 0.92); color: var(--text);
+            border: 1px solid var(--border); border-radius: 8px;
+            box-shadow: var(--shadow); font-weight: 600; padding: 4px 9px;
+        }
+        .leaflet-tooltip.wp-tip::before { display: none; }
+
+        /* Popup */
+        .leaflet-popup-content-wrapper {
+            background: var(--panel-solid); color: var(--text);
+            border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow);
+        }
+        .leaflet-popup-tip { background: var(--panel-solid); border: 1px solid var(--border); }
+        .leaflet-popup-content { margin: 12px 14px; }
+        .pop-title { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+        .pop-cat { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+        .pop-coords { font-family: ui-monospace, monospace; font-size: 12px; color: var(--accent-2); margin-bottom: 10px; }
+        .pop-actions { display: flex; gap: 8px; }
+        .pop-actions button {
+            flex: 1; border: 1px solid var(--border); background: var(--bg-soft);
+            color: var(--text); padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 12px;
+        }
+        .pop-actions button:hover { border-color: var(--accent); }
+        .pop-actions .del:hover { border-color: #f87171; color: #f87171; }
+
+        /* ---------------- Topbar ---------------- */
+        .topbar {
+            position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+            z-index: 1000; display: flex; align-items: center; gap: 10px;
+            background: var(--panel); backdrop-filter: blur(14px);
+            border: 1px solid var(--border); border-radius: 999px;
+            padding: 8px 16px; box-shadow: var(--shadow);
+        }
+        .topbar .logo { font-size: 18px; }
+        .topbar h1 { font-size: 15px; margin: 0; font-weight: 700; letter-spacing: .3px; }
+        .topbar .sub { font-size: 12px; color: var(--muted); }
+
+        /* ---------------- Sidebar ---------------- */
+        .sidebar {
+            position: absolute; top: 0; left: 0; bottom: 0; width: 340px; z-index: 1000;
+            background: var(--panel); backdrop-filter: blur(16px);
+            border-right: 1px solid var(--border); box-shadow: var(--shadow);
+            display: flex; flex-direction: column; transition: transform .28s ease;
+        }
+        .sidebar.hidden { transform: translateX(-100%); }
+        .side-head { padding: 18px 18px 12px; }
+        .side-head .brand { display: flex; align-items: center; gap: 10px; }
+        .side-head .brand .mark {
+            width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center;
+            background: linear-gradient(135deg, var(--accent), #059669); font-size: 18px;
+            box-shadow: 0 6px 18px rgba(52, 211, 153, .35);
+        }
+        .side-head .brand h2 { margin: 0; font-size: 16px; }
+        .side-head .brand p { margin: 2px 0 0; font-size: 11.5px; color: var(--muted); }
+
+        .side-scroll { overflow-y: auto; flex: 1; padding: 4px 16px 18px; }
+        .side-scroll::-webkit-scrollbar { width: 8px; }
+        .side-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 8px; }
+
+        .card {
+            background: rgba(13, 17, 23, 0.55); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 14px; margin-bottom: 14px;
+        }
+        .card h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase;
+            letter-spacing: .8px; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+
+        label.field { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+        input[type=text], select {
+            width: 100%; background: var(--bg); color: var(--text);
+            border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; font-size: 13px;
+        }
+        input[type=text]:focus, select:focus { outline: none; border-color: var(--accent); }
+
+        .file-drop {
+            border: 1.5px dashed var(--border); border-radius: 11px; padding: 14px;
+            text-align: center; cursor: pointer; transition: .15s; font-size: 12.5px; color: var(--muted);
+        }
+        .file-drop:hover { border-color: var(--accent); color: var(--text); background: rgba(52,211,153,.05); }
+        .file-drop input { display: none; }
+        .file-drop b { color: var(--accent); }
+        #fileInfo { font-size: 12px; color: var(--accent-2); margin-top: 8px; min-height: 1em; }
+
+        .btn {
+            width: 100%; border: none; border-radius: 10px; padding: 11px; cursor: pointer;
+            font-weight: 700; font-size: 13.5px; margin-top: 10px;
+            background: linear-gradient(135deg, var(--accent), #059669); color: #042016;
+            transition: filter .15s, transform .05s;
+        }
+        .btn:hover { filter: brightness(1.08); }
+        .btn:active { transform: translateY(1px); }
+        .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+        progress { width: 100%; height: 8px; margin-top: 10px; display: none;
+            border: none; border-radius: 99px; overflow: hidden; background: var(--bg); }
+        progress::-webkit-progress-bar { background: var(--bg); }
+        progress::-webkit-progress-value { background: var(--accent); border-radius: 99px; }
+        #upStatus { font-size: 12px; color: var(--muted); margin-top: 7px; min-height: 1em; }
+
+        /* Filtros de categoria */
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .chip {
+            display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px;
+            padding: 5px 9px; border-radius: 99px; cursor: pointer; user-select: none;
+            border: 1px solid var(--border); background: var(--bg); color: var(--muted); transition: .12s;
+        }
+        .chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c, #888); }
+        .chip.on { color: var(--text); border-color: color-mix(in srgb, var(--c) 60%, var(--border)); background: color-mix(in srgb, var(--c) 16%, var(--bg)); }
+
+        /* Lista de waypoints */
+        .wp-count { font-size: 11px; color: var(--muted); margin: 2px 0 8px; }
+        .wp-item {
+            display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px;
+            cursor: pointer; transition: .12s; border: 1px solid transparent;
+        }
+        .wp-item:hover { background: rgba(255,255,255,.04); border-color: var(--border); }
+        .wp-item .badge {
+            width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center;
+            font-size: 13px; background: color-mix(in srgb, var(--c) 22%, var(--bg)); flex-shrink: 0;
+            border: 1px solid color-mix(in srgb, var(--c) 50%, transparent);
+        }
+        .wp-item .meta { overflow: hidden; }
+        .wp-item .nm { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .wp-item .co { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; }
+        .empty { text-align: center; color: var(--muted); font-size: 12.5px; padding: 18px 6px; }
+
+        /* Botão flutuante para reabrir sidebar */
+        .reopen {
+            position: absolute; top: 14px; left: 14px; z-index: 1001; width: 42px; height: 42px;
+            border-radius: 11px; background: var(--panel-solid); border: 1px solid var(--border);
+            color: var(--text); cursor: pointer; font-size: 18px; box-shadow: var(--shadow);
+            display: none;
+        }
+
+        /* ---------------- Barra inferior de coordenadas ---------------- */
+        .statusbar {
+            position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 1000;
+            display: flex; align-items: center; gap: 14px; font-size: 12.5px;
+            background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--border);
+            border-radius: 999px; padding: 8px 16px; box-shadow: var(--shadow);
+            font-family: ui-monospace, monospace; white-space: nowrap;
+        }
+        .statusbar .coord b { color: var(--accent-2); }
+        .statusbar .sep { width: 1px; height: 16px; background: var(--border); }
+        .statusbar .attr { color: var(--muted); font-family: "Segoe UI", sans-serif; }
+        .statusbar .attr b { color: var(--accent); }
+        .statusbar .share { cursor: pointer; color: var(--muted); font-family: "Segoe UI", sans-serif; }
+        .statusbar .share:hover { color: var(--text); }
+
+        /* ---------------- Modal ---------------- */
+        .modal-bg {
+            position: absolute; inset: 0; z-index: 2000; background: rgba(0,0,0,.55);
+            backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center;
+        }
+        .modal-bg.show { display: flex; }
+        .modal {
+            width: 340px; background: var(--panel-solid); border: 1px solid var(--border);
+            border-radius: 16px; box-shadow: var(--shadow); padding: 20px;
+        }
+        .modal h3 { margin: 0 0 4px; font-size: 16px; }
+        .modal .hint { font-size: 12px; color: var(--muted); margin: 0 0 14px; font-family: ui-monospace, monospace; }
+        .modal .row { display: flex; gap: 8px; margin-top: 14px; }
+        .modal .row .btn { margin-top: 0; }
+        .modal .ghost {
+            background: var(--bg); color: var(--text); border: 1px solid var(--border);
+        }
+
+        /* ---------------- Toasts ---------------- */
+        #toasts { position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%);
+            z-index: 3000; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+        .toast {
+            background: var(--panel-solid); border: 1px solid var(--border); color: var(--text);
+            padding: 10px 16px; border-radius: 10px; font-size: 13px; box-shadow: var(--shadow);
+            animation: pop .25s ease; border-left: 3px solid var(--accent);
+        }
+        .toast.err { border-left-color: #f87171; }
+        @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
+
+        @media (max-width: 600px) {
+            .sidebar { width: 86vw; }
+            .topbar .sub { display: none; }
+            .statusbar .attr { display: none; }
         }
     </style>
 </head>
 <body>
+    <div id="mapa"></div>
 
-    <h2>Mapa Central do Servidor</h2>
-
-    <div class="box">
-        <div class="flex-box">
-            <div>
-                <label><b>Contribuir com o mapa (Selecione sua pasta DIM0/day):</b></label><br><br>
-                <input type="file" id="pasta-upload" webkitdirectory directory multiple>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="side-head">
+            <div class="brand">
+                <div class="mark">🗺️</div>
+                <div>
+                    <h2>Atlas do Servidor</h2>
+                    <p>Mapa colaborativo · JourneyMap</p>
+                </div>
+                <button class="reopen" id="closeSide" style="display:block;position:static;margin-left:auto;width:34px;height:34px;font-size:15px;box-shadow:none;">✕</button>
             </div>
-            <button class="btn-principal" onclick="enviarMapa()">Enviar Atualização</button>
         </div>
-        <progress id="barra-progresso" value="0" max="100"></progress>
-        <div id="status"></div>
+
+        <div class="side-scroll">
+            <!-- Contribuir -->
+            <div class="card">
+                <h3>📤 Contribuir com o mapa</h3>
+                <label class="field">Seu nome (aparece como autor)</label>
+                <input type="text" id="contributor" placeholder="Anônimo" maxlength="40">
+
+                <label class="field">Pasta do JourneyMap (DIM0 ou .../day)</label>
+                <label class="file-drop" for="pastaUpload">
+                    <input type="file" id="pastaUpload" webkitdirectory directory multiple>
+                    📁 Clique para escolher a <b>pasta do mapa</b>
+                </label>
+                <div id="fileInfo"></div>
+
+                <button class="btn" id="btnEnviar" onclick="enviarMapa()">Enviar atualização</button>
+                <progress id="barra" value="0" max="100"></progress>
+                <div id="upStatus"></div>
+            </div>
+
+            <!-- Marcadores -->
+            <div class="card">
+                <h3>📍 Marcadores</h3>
+                <input type="text" id="busca" placeholder="🔎 Buscar por nome..." oninput="renderLista()">
+                <div class="chips" id="chips"></div>
+                <div class="wp-count" id="wpCount"></div>
+                <div id="lista"></div>
+            </div>
+
+            <div class="card" style="font-size:12px;color:var(--muted);line-height:1.6;">
+                <h3>💡 Dicas</h3>
+                Duplo-clique no mapa para criar um marcador.<br>
+                Clique num marcador para editar ou apagar.<br>
+                Use a roda do mouse / pinça para dar zoom.
+            </div>
+        </div>
+    </aside>
+
+    <button class="reopen" id="openSide">☰</button>
+
+    <!-- Topbar -->
+    <div class="topbar">
+        <span class="logo">🧭</span>
+        <h1>Atlas do Servidor</h1>
+        <span class="sub" id="tileCountTop"></span>
     </div>
 
-    <p style="font-size: 14px; color: #555;">💡 <b>Dicas:</b> Dê um duplo clique para criar um Waypoint. Clique com o botão direito para apagar.</p>
-
-    <div id="visualizador-container">
-        <div id="controles-zoom">
-            <button class="btn-zoom" onclick="zoomBotao(1.2)">+</button>
-            <button class="btn-zoom" onclick="zoomBotao(0.8)">-</button>
-        </div>
-        <div id="mapa-completo"></div>
+    <!-- Statusbar -->
+    <div class="statusbar">
+        <span class="coord">X <b id="cx">—</b>&nbsp; Z <b id="cz">—</b></span>
+        <span class="sep"></span>
+        <span class="attr" id="attr">passe o mouse sobre o mapa</span>
+        <span class="sep"></span>
+        <span class="share" id="shareBtn">🔗 compartilhar</span>
     </div>
+
+    <!-- Modal de waypoint -->
+    <div class="modal-bg" id="modalBg">
+        <div class="modal">
+            <h3 id="modalTitle">Novo marcador</h3>
+            <p class="hint" id="modalCoords"></p>
+            <label class="field">Nome</label>
+            <input type="text" id="mNome" maxlength="60" placeholder="Ex.: Base do servidor">
+            <label class="field">Categoria</label>
+            <select id="mCat"></select>
+            <div class="row">
+                <button class="btn ghost" onclick="fecharModal()">Cancelar</button>
+                <button class="btn" id="mSalvar">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toasts"></div>
 
     <script>
-        let scale = 0.5, translateX = 50, translateY = 50;
-        let mapMinX = 0, mapMinY = 0; 
-        
-        const visualizadorContainer = document.getElementById('visualizador-container');
-        const mapaCompletoDiv = document.getElementById('mapa-completo');
-        const statusDiv = document.getElementById('status');
-        const barraProgresso = document.getElementById('barra-progresso');
+    // ------------------------------------------------------------------ //
+    // Categorias
+    // ------------------------------------------------------------------ //
+    const CATS = {
+        base:    { nome: 'Base',    emoji: '🏠', color: '#34d399' },
+        vila:    { nome: 'Vila',    emoji: '🏘️', color: '#3b82f6' },
+        ruina:   { nome: 'Ruína',   emoji: '🏛️', color: '#f59e0b' },
+        dungeon: { nome: 'Dungeon', emoji: '💀', color: '#a855f7' },
+        recurso: { nome: 'Recurso', emoji: '⛏️', color: '#eab308' },
+        perigo:  { nome: 'Perigo',  emoji: '☠️', color: '#ef4444' },
+        outro:   { nome: 'Outro',   emoji: '📌', color: '#94a3b8' },
+    };
+    const TILE = 512; // 1 região = 512 blocos
 
-        window.onload = carregarMapaDoServidor;
+    // ------------------------------------------------------------------ //
+    // Mapa (Leaflet CRS.Simple — 1 pixel = 1 bloco no zoom 0)
+    // ------------------------------------------------------------------ //
+    const map = L.map('mapa', {
+        crs: L.CRS.Simple,
+        minZoom: -6, maxZoom: 5, zoomControl: false,
+        zoomSnap: 0.25, wheelPxPerZoomLevel: 90,
+        doubleClickZoom: false, attributionControl: false,
+    });
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-        function atualizarCamera() { 
-            // Zoom e movimento do mapa base
-            mapaCompletoDiv.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`; 
-            
-            // Corrige o tamanho dos waypoints calculando a escala inversa
-            const escalaInversa = 1 / scale;
-            document.querySelectorAll('.waypoint').forEach(wp => {
-                wp.style.transform = `translate(-50%, -50%) scale(${escalaInversa})`;
-            });
+    // bloco  -> latlng  e  latlng -> bloco   (CRS.Simple: lng = X, lat = -Z)
+    const toLatLng = (x, z) => L.latLng(-z, x);
+    const toBlock = (ll) => ({ x: Math.round(ll.lng), z: Math.round(-ll.lat) });
+
+    const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+    let tileSet = new Set();   // "x,y" existentes
+    let tileVersion = Date.now();
+    let metaData = {};         // "x,y.png" -> { contributor, updatedAt }
+
+    const TileLayer = L.TileLayer.extend({
+        getTileUrl(c) {
+            const key = c.x + ',' + c.y;
+            return tileSet.has(key) ? `/static/tiles/${key}.png?v=${tileVersion}` : BLANK;
         }
+    });
+    const tileLayer = new TileLayer('', {
+        tileSize: TILE,
+        // Só temos tiles na resolução nativa (zoom 0); o Leaflet os escala para os
+        // demais zooms. minZoom/maxZoom da CAMADA precisam casar com os do mapa, senão
+        // ela é considerada "fora de faixa" e some ao diminuir o zoom.
+        minNativeZoom: 0, maxNativeZoom: 0,
+        minZoom: -6, maxZoom: 5,
+        noWrap: true, errorTileUrl: BLANK, keepBuffer: 2,
+    }).addTo(map);
 
-        function zoomBotao(fator) { const rect = visualizadorContainer.getBoundingClientRect(); aplicarZoom(fator, rect.width / 2, rect.height / 2); }
-        
-        function aplicarZoom(fator, centroX, centroY) {
-            const mapX = (centroX - translateX) / scale;
-            const mapY = (centroY - translateY) / scale;
-            let novaEscala = Math.max(0.05, Math.min(scale * fator, 5));
-            translateX = centroX - (mapX * novaEscala);
-            translateY = centroY - (mapY * novaEscala);
-            scale = novaEscala;
-            atualizarCamera();
-        }
+    // ------------------------------------------------------------------ //
+    // Carregamento de tiles
+    // ------------------------------------------------------------------ //
+    async function carregarTiles(reenquadrar = true) {
+        const [tiles, meta] = await Promise.all([
+            fetch('/tiles_list').then(r => r.json()),
+            fetch('/tiles_meta').then(r => r.json()).catch(() => ({})),
+        ]);
+        metaData = meta || {};
+        tileSet = new Set();
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
 
-        async function carregarMapaDoServidor() {
-            try {
-                const response = await fetch('/tiles_list');
-                const tiles = await response.json();
-                
-                mapaCompletoDiv.innerHTML = '';
-                if (tiles.length === 0) { statusDiv.innerText = "Nenhum mapa enviado ainda."; return; }
+        tiles.forEach(nome => {
+            const m = nome.match(/^(-?\d+),(-?\d+)\.png$/);
+            if (!m) return;
+            const x = +m[1], z = +m[2];
+            tileSet.add(x + ',' + z);
+            minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+            minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+        });
 
-                mapMinX = Infinity; mapMinY = Infinity;
-                tiles.forEach(nome => {
-                    const coord = nome.match(/(-?\d+),(-?\d+)\.png/);
-                    if(coord) {
-                        mapMinX = Math.min(mapMinX, parseInt(coord[1]));
-                        mapMinY = Math.min(mapMinY, parseInt(coord[2]));
-                    }
-                });
+        document.getElementById('tileCountTop').textContent = `${tiles.length} regiões mapeadas`;
+        tileVersion = Date.now();
+        tileLayer.redraw();
 
-                tiles.forEach(nomeArquivo => {
-                    const coord = nomeArquivo.match(/(-?\d+),(-?\d+)\.png/);
-                    if (!coord) return;
-                    
-                    const x = parseInt(coord[1]), y = parseInt(coord[2]);
-                    const img = document.createElement('img');
-                    img.src = `/static/tiles/${nomeArquivo}?t=${new Date().getTime()}`; 
-                    img.className = 'tile-img';
-                    img.style.left = ((x - mapMinX) * 512) + 'px';
-                    img.style.top = ((y - mapMinY) * 512) + 'px';
-                    mapaCompletoDiv.appendChild(img);
-                });
-
-                carregarWaypoints();
-            } catch (error) { console.error("Erro ao carregar mapa:", error); }
-        }
-
-        // --- SISTEMA DE WAYPOINTS ---
-        async function carregarWaypoints() {
-            const response = await fetch('/waypoints');
-            const waypoints = await response.json();
-            
-            document.querySelectorAll('.waypoint').forEach(el => el.remove());
-
-            waypoints.forEach(wp => {
-                const div = document.createElement('div');
-                div.className = 'waypoint';
-                div.style.left = (wp.blockX - (mapMinX * 512)) + 'px';
-                div.style.top = (wp.blockZ - (mapMinY * 512)) + 'px';
-                
-                const label = document.createElement('div');
-                label.className = 'waypoint-label';
-                label.innerText = wp.nome;
-                
-                div.appendChild(label);
-                
-                // Evento para apagar o waypoint com o botão direito
-                div.oncontextmenu = async (e) => {
-                    e.preventDefault(); // Impede de abrir o menu do navegador
-                    if (confirm(`Deseja apagar o waypoint "${wp.nome}"?`)) {
-                        await fetch('/waypoints', {
-                            method: 'DELETE',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ nome: wp.nome })
-                        });
-                        carregarWaypoints(); // Recarrega os pinos após apagar
-                    }
-                };
-
-                mapaCompletoDiv.appendChild(div);
-            });
-            
-            atualizarCamera(); // Garante o tamanho certo dos pinos assim que são carregados
-        }
-
-        visualizadorContainer.ondblclick = async (e) => {
-            if (mapMinX === Infinity) return; 
-
-            const rect = mapaCompletoDiv.getBoundingClientRect();
-            const clickX = (e.clientX - rect.left) / scale;
-            const clickY = (e.clientY - rect.top) / scale;
-
-            const blockX = Math.round(clickX + (mapMinX * 512));
-            const blockZ = Math.round(clickY + (mapMinY * 512));
-
-            const nome = prompt(`Criar Waypoint em X: ${blockX}, Z: ${blockZ}\nQual o nome do marcador?`);
-            if (!nome) return;
-
-            const novoWP = { nome: nome, blockX: blockX, blockZ: blockZ };
-
-            await fetch('/waypoints', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(novoWP)
-            });
-
-            carregarWaypoints();
-        };
-
-        // --- ENVIO COM BARRA DE PROGRESSO ---
-        function enviarMapa() {
-            const files = document.getElementById('pasta-upload').files;
-            if (files.length === 0) return alert("Selecione a pasta do mapa primeiro!");
-
-            const formData = new FormData();
-            let count = 0;
-            for (let f of files) {
-                if (f.name.endsWith('.png') && f.webkitRelativePath.includes('/day/')) {
-                    formData.append('map_files', f, f.name);
-                    count++;
-                }
+        if (tiles.length) {
+            const bounds = L.latLngBounds(
+                toLatLng(minX * TILE, (maxZ + 1) * TILE),
+                toLatLng((maxX + 1) * TILE, minZ * TILE)
+            );
+            // Limita a camada à área com dados — evita criar milhares de tiles vazios
+            // no "vazio" ao redor do mapa quando bem afastado.
+            tileLayer.options.bounds = bounds;
+            tileLayer.redraw();
+            if (reenquadrar) {
+                map.setMaxBounds(bounds.pad(0.6));
+                map.invalidateSize();
+                if (!aplicarHash()) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 2 });
             }
-            if(count === 0) return alert("Nenhuma imagem 'day' encontrada.");
-
-            barraProgresso.style.display = 'block';
-            barraProgresso.value = 0;
-            statusDiv.innerText = "Iniciando envio...";
-
-            const xhr = new XMLHttpRequest();
-            xhr.open('POST', '/upload', true);
-
-            xhr.upload.onprogress = function(e) {
-                if (e.lengthComputable) {
-                    const percentComplete = (e.loaded / e.total) * 100;
-                    barraProgresso.value = percentComplete;
-                    statusDiv.innerText = `Enviando arquivos... ${Math.round(percentComplete)}%`;
-                }
-            };
-
-            xhr.onload = function() {
-                if (xhr.status === 200) {
-                    statusDiv.innerText = "Sucesso! Mesclando e atualizando visualizador...";
-                    barraProgresso.style.display = 'none';
-                    carregarMapaDoServidor();
-                    setTimeout(() => statusDiv.innerText = "", 4000);
-                } else {
-                    statusDiv.innerText = "Erro ao enviar.";
-                    barraProgresso.style.display = 'none';
-                }
-            };
-
-            xhr.send(formData);
         }
+    }
 
-        // Controles de câmera
-        let isDown = false, startX, startY;
-        visualizadorContainer.onmousedown = (e) => { isDown = true; startX = e.clientX - translateX; startY = e.clientY - translateY; };
-        window.onmouseup = () => isDown = false;
-        visualizadorContainer.onmousemove = (e) => { if (!isDown) return; e.preventDefault(); translateX = e.clientX - startX; translateY = e.clientY - startY; atualizarCamera(); };
-        visualizadorContainer.onwheel = (e) => { e.preventDefault(); const rect = visualizadorContainer.getBoundingClientRect(); aplicarZoom(e.deltaY < 0 ? 1.1 : 0.9, e.clientX - rect.left, e.clientY - rect.top); };
+    // ------------------------------------------------------------------ //
+    // Waypoints
+    // ------------------------------------------------------------------ //
+    let waypoints = [];
+    let markers = {};          // id -> L.marker
+    let filtroCats = new Set(Object.keys(CATS)); // todas ativas
+
+    function iconePara(cat) {
+        const c = CATS[cat] || CATS.outro;
+        return L.divIcon({
+            className: 'wp-divicon',
+            html: `<div class="wp-pin" style="--c:${c.color}">${c.emoji}</div>`,
+            iconSize: [30, 30], iconAnchor: [15, 15],
+        });
+    }
+
+    async function carregarWaypoints() {
+        waypoints = await fetch('/waypoints').then(r => r.json());
+        Object.values(markers).forEach(m => map.removeLayer(m));
+        markers = {};
+        waypoints.forEach(criarMarcador);
+        renderChips();
+        renderLista();
+        aplicarFiltro();
+    }
+
+    function criarMarcador(wp) {
+        const cat = CATS[wp.categoria] || CATS.outro;
+        const m = L.marker(toLatLng(wp.blockX, wp.blockZ), { icon: iconePara(wp.categoria) })
+            .addTo(map)
+            .bindTooltip(wp.nome, { className: 'wp-tip', direction: 'top', offset: [0, -16] });
+
+        m.on('click', () => abrirPopup(wp, m));
+        markers[wp.id] = m;
+    }
+
+    function abrirPopup(wp, m) {
+        const cat = CATS[wp.categoria] || CATS.outro;
+        const div = document.createElement('div');
+        div.innerHTML = `
+            <div class="pop-title">${escapeHtml(wp.nome)}</div>
+            <div class="pop-cat">${cat.emoji} ${cat.nome}${wp.contributor ? ' · por ' + escapeHtml(wp.contributor) : ''}</div>
+            <div class="pop-coords">X: ${wp.blockX}, Z: ${wp.blockZ}</div>
+            <div class="pop-actions">
+                <button class="edit">✏️ Editar</button>
+                <button class="del">🗑️ Apagar</button>
+            </div>`;
+        div.querySelector('.edit').onclick = () => { map.closePopup(); abrirModal(wp); };
+        div.querySelector('.del').onclick = () => apagarWaypoint(wp);
+        m.bindPopup(div, { closeButton: false, offset: [0, -10] }).openPopup();
+    }
+
+    async function apagarWaypoint(wp) {
+        if (!confirm(`Apagar o marcador "${wp.nome}"?`)) return;
+        await fetch('/waypoints', {
+            method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: wp.id }),
+        });
+        toast(`"${wp.nome}" apagado`);
+        carregarWaypoints();
+    }
+
+    // ---- Filtro + lista lateral ----
+    function renderChips() {
+        const cont = document.getElementById('chips');
+        cont.innerHTML = '';
+        Object.entries(CATS).forEach(([key, c]) => {
+            const el = document.createElement('span');
+            el.className = 'chip' + (filtroCats.has(key) ? ' on' : '');
+            el.style.setProperty('--c', c.color);
+            el.innerHTML = `<span class="dot"></span>${c.nome}`;
+            el.onclick = () => {
+                filtroCats.has(key) ? filtroCats.delete(key) : filtroCats.add(key);
+                renderChips(); renderLista(); aplicarFiltro();
+            };
+            cont.appendChild(el);
+        });
+    }
+
+    function listaFiltrada() {
+        const q = document.getElementById('busca').value.toLowerCase().trim();
+        return waypoints
+            .filter(w => filtroCats.has(w.categoria || 'outro'))
+            .filter(w => !q || w.nome.toLowerCase().includes(q))
+            .sort((a, b) => a.nome.localeCompare(b.nome));
+    }
+
+    function renderLista() {
+        const lista = listaFiltrada();
+        const cont = document.getElementById('lista');
+        document.getElementById('wpCount').textContent =
+            `${lista.length} de ${waypoints.length} marcadores`;
+        cont.innerHTML = '';
+        if (!lista.length) {
+            cont.innerHTML = '<div class="empty">Nenhum marcador encontrado.</div>';
+            return;
+        }
+        lista.forEach(wp => {
+            const c = CATS[wp.categoria] || CATS.outro;
+            const el = document.createElement('div');
+            el.className = 'wp-item';
+            el.style.setProperty('--c', c.color);
+            el.innerHTML = `
+                <div class="badge">${c.emoji}</div>
+                <div class="meta">
+                    <div class="nm">${escapeHtml(wp.nome)}</div>
+                    <div class="co">X ${wp.blockX} · Z ${wp.blockZ}</div>
+                </div>`;
+            el.onclick = () => voarPara(wp);
+            cont.appendChild(el);
+        });
+    }
+
+    function aplicarFiltro() {
+        waypoints.forEach(wp => {
+            const m = markers[wp.id]; if (!m) return;
+            const vis = filtroCats.has(wp.categoria || 'outro');
+            if (vis && !map.hasLayer(m)) m.addTo(map);
+            else if (!vis && map.hasLayer(m)) map.removeLayer(m);
+        });
+    }
+
+    function voarPara(wp) {
+        map.flyTo(toLatLng(wp.blockX, wp.blockZ), Math.max(map.getZoom(), 1), { duration: 0.6 });
+        const m = markers[wp.id];
+        if (m) setTimeout(() => abrirPopup(wp, m), 650);
+        if (window.innerWidth < 600) toggleSidebar(false);
+    }
+
+    // ------------------------------------------------------------------ //
+    // Modal (criar / editar)
+    // ------------------------------------------------------------------ //
+    let modalCtx = null; // { x, z } para novo  ou  { wp } para editar
+
+    function popularCategorias() {
+        const sel = document.getElementById('mCat');
+        sel.innerHTML = Object.entries(CATS)
+            .map(([k, c]) => `<option value="${k}">${c.emoji} ${c.nome}</option>`).join('');
+    }
+
+    function abrirModal(wpOuCoord) {
+        const editando = !!wpOuCoord.id;
+        modalCtx = wpOuCoord;
+        document.getElementById('modalTitle').textContent = editando ? 'Editar marcador' : 'Novo marcador';
+        const x = editando ? wpOuCoord.blockX : wpOuCoord.x;
+        const z = editando ? wpOuCoord.blockZ : wpOuCoord.z;
+        document.getElementById('modalCoords').textContent = `X: ${x}, Z: ${z}`;
+        document.getElementById('mNome').value = editando ? wpOuCoord.nome : '';
+        document.getElementById('mCat').value = editando ? (wpOuCoord.categoria || 'outro') : 'base';
+        document.getElementById('modalBg').classList.add('show');
+        setTimeout(() => document.getElementById('mNome').focus(), 50);
+    }
+    function fecharModal() {
+        document.getElementById('modalBg').classList.remove('show');
+        modalCtx = null;
+    }
+
+    document.getElementById('mSalvar').onclick = async () => {
+        if (!modalCtx) return;
+        const nome = document.getElementById('mNome').value.trim();
+        const categoria = document.getElementById('mCat').value;
+        if (!nome) { toast('Dê um nome ao marcador', 'err'); return; }
+
+        if (modalCtx.id) { // editar
+            await fetch('/waypoints', {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: modalCtx.id, nome, categoria }),
+            });
+            toast('Marcador atualizado');
+        } else { // criar
+            await fetch('/waypoints', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    nome, categoria, blockX: modalCtx.x, blockZ: modalCtx.z,
+                    contributor: contribName(),
+                }),
+            });
+            toast('Marcador criado');
+        }
+        fecharModal();
+        carregarWaypoints();
+    };
+
+    map.on('dblclick', (e) => {
+        const b = toBlock(e.latlng);
+        abrirModal({ x: b.x, z: b.z });
+    });
+
+    // ------------------------------------------------------------------ //
+    // Coordenadas ao vivo + atribuição da região (Opção C)
+    // ------------------------------------------------------------------ //
+    map.on('mousemove', (e) => {
+        const b = toBlock(e.latlng);
+        document.getElementById('cx').textContent = b.x;
+        document.getElementById('cz').textContent = b.z;
+        const regX = Math.floor(b.x / TILE), regZ = Math.floor(b.z / TILE);
+        const info = metaData[`${regX},${regZ}.png`];
+        const attr = document.getElementById('attr');
+        if (info && info.contributor) {
+            const quando = info.updatedAt ? ' · ' + info.updatedAt.slice(0, 10) : '';
+            attr.innerHTML = `região <b>${regX},${regZ}</b> — por ${escapeHtml(info.contributor)}${quando}`;
+        } else {
+            attr.textContent = `região ${regX},${regZ} — não mapeada`;
+        }
+    });
+
+    // ------------------------------------------------------------------ //
+    // Compartilhar posição (hash #x,z,zoom)
+    // ------------------------------------------------------------------ //
+    document.getElementById('shareBtn').onclick = () => {
+        const c = map.getCenter(), b = toBlock(c);
+        const hash = `#${b.x},${b.z},${map.getZoom().toFixed(2)}`;
+        const url = location.origin + location.pathname + hash;
+        history.replaceState(null, '', hash);
+        navigator.clipboard?.writeText(url)
+            .then(() => toast('Link da posição copiado!'))
+            .catch(() => toast('Posição na URL: ' + hash));
+    };
+
+    function aplicarHash() {
+        const m = location.hash.match(/^#(-?\d+),(-?\d+)(?:,(-?\d+(?:\.\d+)?))?/);
+        if (!m) return false;
+        const x = +m[1], z = +m[2], zoom = m[3] ? +m[3] : 1;
+        map.setView(toLatLng(x, z), zoom);
+        return true;
+    }
+
+    // ------------------------------------------------------------------ //
+    // Upload com barra de progresso
+    // ------------------------------------------------------------------ //
+    const inputPasta = document.getElementById('pastaUpload');
+    inputPasta.onchange = () => {
+        const n = arquivosValidos().length;
+        document.getElementById('fileInfo').textContent =
+            n ? `✓ ${n} tiles encontrados` : '⚠ Nenhum tile do mapa encontrado nesta pasta';
+    };
+
+    function arquivosValidos() {
+        const files = Array.from(inputPasta.files || []);
+        const pat = /^-?\d+,-?\d+\.png$/i;
+        let day = files.filter(f => pat.test(f.name) && f.webkitRelativePath.toLowerCase().includes('/day/'));
+        if (!day.length) day = files.filter(f => pat.test(f.name)); // fallback: qualquer tile válido
+        return day;
+    }
+
+    function enviarMapa() {
+        const files = arquivosValidos();
+        if (!files.length) { toast('Selecione a pasta do mapa primeiro', 'err'); return; }
+
+        const fd = new FormData();
+        const mtimes = {};
+        files.forEach(f => { fd.append('map_files', f, f.name); mtimes[f.name] = f.lastModified; });
+        fd.append('mtimes', JSON.stringify(mtimes));
+        fd.append('contributor', contribName());
+
+        const barra = document.getElementById('barra');
+        const status = document.getElementById('upStatus');
+        const btn = document.getElementById('btnEnviar');
+        barra.style.display = 'block'; barra.value = 0; btn.disabled = true;
+        status.textContent = 'Iniciando envio...';
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/upload', true);
+        xhr.upload.onprogress = (e) => {
+            if (!e.lengthComputable) return;
+            const p = (e.loaded / e.total) * 100;
+            barra.value = p;
+            status.textContent = `Enviando ${files.length} tiles... ${Math.round(p)}%`;
+        };
+        xhr.onload = () => {
+            btn.disabled = false; barra.style.display = 'none';
+            if (xhr.status === 200) {
+                let r = {}; try { r = JSON.parse(xhr.responseText); } catch {}
+                status.textContent = `Pronto! ${r.salvos ?? files.length} regiões atualizadas.`;
+                toast(`Mapa atualizado (${r.salvos ?? files.length} regiões)`);
+                carregarTiles(false);
+                setTimeout(() => status.textContent = '', 5000);
+            } else {
+                status.textContent = 'Erro ao enviar.'; toast('Falha no envio', 'err');
+            }
+        };
+        xhr.onerror = () => { btn.disabled = false; barra.style.display = 'none'; toast('Falha de conexão', 'err'); };
+        xhr.send(fd);
+    }
+
+    // ------------------------------------------------------------------ //
+    // Sidebar toggle + nome do contribuidor persistido
+    // ------------------------------------------------------------------ //
+    function toggleSidebar(show) {
+        const sb = document.getElementById('sidebar');
+        const open = document.getElementById('openSide');
+        sb.classList.toggle('hidden', show === undefined ? !sb.classList.contains('hidden') : !show);
+        open.style.display = sb.classList.contains('hidden') ? 'block' : 'none';
+    }
+    document.getElementById('closeSide').onclick = () => toggleSidebar(false);
+    document.getElementById('openSide').onclick = () => toggleSidebar(true);
+
+    const contribInput = document.getElementById('contributor');
+    contribInput.value = localStorage.getItem('contributor') || '';
+    contribInput.oninput = () => localStorage.setItem('contributor', contribInput.value.trim());
+    function contribName() { return contribInput.value.trim() || 'Anônimo'; }
+
+    // ------------------------------------------------------------------ //
+    // Helpers
+    // ------------------------------------------------------------------ //
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c =>
+            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function toast(msg, tipo) {
+        const t = document.createElement('div');
+        t.className = 'toast' + (tipo === 'err' ? ' err' : '');
+        t.textContent = msg;
+        document.getElementById('toasts').appendChild(t);
+        setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; }, 2600);
+        setTimeout(() => t.remove(), 3000);
+    }
+    document.getElementById('modalBg').onclick = (e) => { if (e.target.id === 'modalBg') fecharModal(); };
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') fecharModal();
+        if (e.key === 'Enter' && document.getElementById('modalBg').classList.contains('show'))
+            document.getElementById('mSalvar').click();
+    });
+
+    // ------------------------------------------------------------------ //
+    // Início
+    // ------------------------------------------------------------------ //
+    popularCategorias();
+    map.setView(toLatLng(0, 0), 0);
+    window.addEventListener('resize', () => map.invalidateSize());
+    (async () => {
+        await carregarTiles(true);
+        await carregarWaypoints();
+        setTimeout(() => map.invalidateSize(), 100);
+    })();
     </script>
 </body>
 </html>

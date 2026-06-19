@@ -1,117 +1,163 @@
 [
-    {
-        "nome": "Casa dos Grimm",
-        "blockX": -9730,
-        "blockZ": 9366
-    },
-    {
-        "nome": "Ruína | Demônios",
-        "blockX": 9528,
-        "blockZ": 1797
-    },
-    {
-        "nome": "Ruína | Magnólia",
-        "blockX": 3305,
-        "blockZ": -178
-    },
-    {
-        "nome": "Escotilha do Mal",
-        "blockX": 759,
-        "blockZ": 9707
-    },
-    {
-        "nome": "Obelisco | Caverna",
-        "blockX": 400,
-        "blockZ": 4433
-    },
-    {
-        "nome": "Concordium",
-        "blockX": -38,
-        "blockZ": 1654
-    },
-    {
-        "nome": "Vampiros",
-        "blockX": 870,
-        "blockZ": 1979
-    },
-    {
-        "nome": "Fadas",
-        "blockX": -1024,
-        "blockZ": 1850
-    },
-    {
-        "nome": "Estufa | TreeBo",
-        "blockX": -4868,
-        "blockZ": -1734
-    },
-    {
-        "nome": "Elfos",
-        "blockX": 342,
-        "blockZ": 2882
-    },
-    {
-        "nome": "Prisão",
-        "blockX": -1924,
-        "blockZ": 3247
-    },
-    {
-        "nome": "Demônios",
-        "blockX": -717,
-        "blockZ": 911
-    },
-    {
-        "nome": "Cidade Tech",
-        "blockX": -409,
-        "blockZ": 2686
-    },
-    {
-        "nome": "Steampunks",
-        "blockX": 1150,
-        "blockZ": 1308
-    },
-    {
-        "nome": "Mascarados",
-        "blockX": -548,
-        "blockZ": 1578
-    },
-    {
-        "nome": "Anjos",
-        "blockX": 363,
-        "blockZ": 840
-    },
-    {
-        "nome": "Vila dos anjos",
-        "blockX": 4825,
-        "blockZ": 2496
-    },
-    {
-        "nome": "Ruína | Aionm",
-        "blockX": 1388,
-        "blockZ": 722
-    },
-    {
-        "nome": "Lobisomens",
-        "blockX": 156,
-        "blockZ": 6948
-    },
-    {
-        "nome": "Vila dos Vampiros",
-        "blockX": 798,
-        "blockZ": 1743
-    },
-    {
-        "nome": "Vila dos Demônios",
-        "blockX": -562,
-        "blockZ": 810
-    },
-    {
-        "nome": "Lab | Zoono",
-        "blockX": -1476,
-        "blockZ": -1086
-    },
-    {
-        "nome": "Lua",
-        "blockX": -1896,
-        "blockZ": 2232
-    }
+  {
+    "nome": "Casa dos Grimm",
+    "blockX": -9730,
+    "blockZ": 9366,
+    "id": "20fa282e168741c98de668e0f8ef3abd",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Ruína | Demônios",
+    "blockX": 9528,
+    "blockZ": 1797,
+    "id": "241437e642f444dbbff6bc7b1177adc5",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Ruína | Magnólia",
+    "blockX": 3305,
+    "blockZ": -178,
+    "id": "a783120c5107428e8cc65b4bc17c87b9",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Escotilha do Mal",
+    "blockX": 759,
+    "blockZ": 9707,
+    "id": "aee743f1d8c04d5b827ecba1296d000f",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Obelisco | Caverna",
+    "blockX": 400,
+    "blockZ": 4433,
+    "id": "84fb40d9d2404669b880bad13737212d",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Concordium",
+    "blockX": -38,
+    "blockZ": 1654,
+    "id": "f03a47ed0a914c28846db5a112964e5c",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Vampiros",
+    "blockX": 870,
+    "blockZ": 1979,
+    "id": "ec3686460de14d2b8ee328a5da8b169e",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Fadas",
+    "blockX": -1024,
+    "blockZ": 1850,
+    "id": "96143c39e5234d12b987257ff70022fb",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Estufa | TreeBo",
+    "blockX": -4868,
+    "blockZ": -1734,
+    "id": "1f2a382d701d463a811b784aebee1647",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Elfos",
+    "blockX": 342,
+    "blockZ": 2882,
+    "id": "e0b54a7ca7e64dd997115d7fac5cb9cf",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Prisão",
+    "blockX": -1924,
+    "blockZ": 3247,
+    "id": "98ec1a4d9dc543cba0c20ab58b9de270",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Demônios",
+    "blockX": -717,
+    "blockZ": 911,
+    "id": "74b1374667f848c3ba357931d3e7b811",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Cidade Tech",
+    "blockX": -409,
+    "blockZ": 2686,
+    "id": "8d020c01971a47178a7805d2bcae8f89",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Steampunks",
+    "blockX": 1150,
+    "blockZ": 1308,
+    "id": "5ef0826ee758419bb356b867b46ac4a4",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Mascarados",
+    "blockX": -548,
+    "blockZ": 1578,
+    "id": "7206385aa71d4342a9b6a94aac5e8369",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Anjos",
+    "blockX": 363,
+    "blockZ": 840,
+    "id": "2e5b7af5fbd143b79f2958d9cb5eddd8",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Vila dos anjos",
+    "blockX": 4825,
+    "blockZ": 2496,
+    "id": "4c78a123061e46e1b9a0b18a4f00e7df",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Ruína | Aionm",
+    "blockX": 1388,
+    "blockZ": 722,
+    "id": "25b962460c264f7997173bd9e7af9b6a",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Lobisomens",
+    "blockX": 156,
+    "blockZ": 6948,
+    "id": "b9e252243cd0441685eef94606ad848f",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Vila dos Vampiros",
+    "blockX": 798,
+    "blockZ": 1743,
+    "id": "696980256e6b474787f68f55c4b26b19",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Vila dos Demônios",
+    "blockX": -562,
+    "blockZ": 810,
+    "id": "f2e1920c233f47d1aeba3c519ef83a75",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Lab | Zoono",
+    "blockX": -1476,
+    "blockZ": -1086,
+    "id": "ebad004a4b1e4012a32e8e7119ffa4ac",
+    "categoria": "outro"
+  },
+  {
+    "nome": "Lua",
+    "blockX": -1896,
+    "blockZ": 2232,
+    "id": "be17dcdb8db14ee79aaeeb5570246106",
+    "categoria": "outro"
+  }
 ]

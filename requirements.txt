@@ -1,0 +1,4 @@
+Flask>=3.0
+Pillow>=10.0
+# Opcional, para servir em produção (no Windows): waitress
+# waitress>=3.0

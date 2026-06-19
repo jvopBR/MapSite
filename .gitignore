@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Túnel cloudflared (binário não deve ir pro repo)
+cloudflared
+cloudflared.exe
+*.log
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Dados gerados em runtime — descomente se NÃO quiser versionar o mapa/marcadores:
+# static/tiles/
+# static/tiles_meta.json
+# static/waypoints.json
